@@ -339,22 +339,30 @@ export default function DoopAuditTool() {
   }, [url]);
 
 // ── Fetch real HTML via CORS proxy ─────────────────────────────────────────
-  const fetchSiteHTML = async (targetUrl) => {
-    const proxies = [
-      `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
-      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-    ];
-    for (const proxy of proxies) {
-      try {
-        const res = await fetch(proxy, { signal: AbortSignal.timeout(12000) });
-        if (!res.ok) continue;
+const fetchSiteHTML = async (targetUrl) => {
+  const proxies = [
+    `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
+    `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+    `https://thingproxy.freeboard.io/fetch/${targetUrl}`,
+  ];
+  for (const proxy of proxies) {
+    try {
+      const res = await fetch(proxy, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) continue;
+      let html;
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
         const data = await res.json();
-        const html = data.contents || data;
-        if (typeof html === "string" && html.length > 500) return html;
-      } catch {}
-    }
-    return null;
-  };
+        html = data.contents || data.body || data;
+      } else {
+        html = await res.text();
+      }
+      if (typeof html === "string" && html.length > 500) return html;
+    } catch {}
+  }
+  return null;
+};
 
   const buildMessages = (url, html) => {
     const base = buildPrompt(url);
