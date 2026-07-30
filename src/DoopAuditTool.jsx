@@ -285,7 +285,7 @@ export default function DoopAuditTool() {
 
     let fullText = "";
     try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
+      const res = await fetch("/api/audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: ctrl.signal,
